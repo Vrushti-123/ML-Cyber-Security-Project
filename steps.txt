@@ -73,7 +73,7 @@
 14) After that, create app.py for homepage, api calling and all...
     write command --> uvicorn app:app --reload
 
--------------------------------------------------------------
+-----------------------------------------------------------------------------------------------------------------
 DEPLYMENT:
 1) Create a folder "cloud" --> s3_syncer.py
     - then write the code inside for AWS CLI
@@ -87,6 +87,8 @@ DEPLYMENT:
     - We have chosen "Administrative acces" but in real life we'll give only the required necessary acceses only.
     - Then select the created user --> go to Security Credentials 
     - Create a new access key --> select CLI --> New key and save the .csv file
+    - our AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY will be these 
+        (which will be required for our YAML file)
 
 4) In VSC Terminal,  write "aws configure"
     - give the required answers (using our downloaded csv file contents)
@@ -103,4 +105,132 @@ DEPLYMENT:
     - We can see in our vsc terminal the BIG ASS logs of it all executing
     -  and then finally a msg saying that artifacts have been stored.
     - check that all in our S3 bucket on AWS.
+
+We are using uvicorn to run our application, however, if we go and check our app.py,
+it also runs our app using uvicorn only, so even when we run our app.py file (python app.py),
+same uvicorn execution will take place :)
+
+7) BUILDING OUR YAML WORKFLOW FILE:
+    - .github/workflows/main.yml
+    - write the required code, connecting ECR EC2 Docker images and everything
+
+8) After that, we'll create our ECR repository
+    - Go to AWS Management Console --> ECR 
+    - create repository
+    - our ECR_REPOSITORY_NAME will be this same name that we used for creating our repo.
+    - our AWS_ECR_LOGIN_URI will be the URI right next to the name (copy that and keep it handy)
+
+9) Go to pur github repo --> Settings 
+    - in the side-panel --> under "Secrets and variables" section --> Actions 
+    - and add these 5 secrets (including AWS_REGION)
+
+
+
+8) BUILDING A DOCKER IMAGE:
+    - Go to DockerHub repositories and create a new one.
+    - In VSC terminal : 
+        - docker login
+        - docker build -t networksecurity .
+        - docker tag networksecurity vrushti123/networksecurity:latest
+        - docker push vrushti123/networksecurity:latest
+        
+-----------------------------------------------------------------------------------------------------------------
+
+
+13) Creating a docker file:
+    - Create a "Dockerfile", and inside it, write the necessary content.
+    - Start docker desktop, once it starts, write this command in the vsc terminal:
+        "docker build -t student-performance-prediction ."
+    - write "docker images" --> see it in the list 
+    - also check from the docker app too.
+    - docker run -p 5000:5000 student-performance-prediction
+    - if not shown: go to url: http://localhost:5000
+
+    - docker login (to login into our dockerHub)
+    - docker tag student-performance-prediction vrushti-123/student-performance-prediction
+        this renames it to vrushti123/student-performance-prediction
+        we need our dockerhub username in front of it in order to push it to docker hub.
+    - docker push vrushti-123/student-performance-prediction:latest
+    - we dont need docker compose rn.
+
+14) After creating your Docker image, go to GitHub repo --> Actions --> New Workflow --> Under "Deployment" section --> Deploy to Amazon ECS --> configure
+    - we'll get a yaml file, copy paste it in our .github/workflows/main.yaml file
+
+15) Now, we'll configure our IAM User:
+    - AWS Management Console --> IAM User
+    - IAM --> Users --> Create user 
+    - Give name to user --> next
+    - For permissions: select "Attach policies directly", then give permissions: 
+        AmazonEC2FullAccess, and AmazonEC2ContainerRegisteryFullAccess
+    - A new user will get created, we can see the listed users, click on our created user
+    - We'll be directed to our user page --> go to "Security credentials" 
+    - Go to "Access key" --> create a new access key and download the .csv file (keep it handy)
+
+16) ECR (Elastic Container Registry)
+    - go to ECR --> Private Registry --> Repositories
+    - go to the listed created repository and copy the URI (it'll be present directly beside the name only)
+    - KEEP THIS HANDY!!
+
+17) EC2 Instance:
+    - AWS Management Console --> EC2 
+    - Go to instances (from the sidebar) --> Launch instance
+    - give it a name,  choose ubuntu, and create a new key-pair
+    - in network settings --> Allow all http,https,ssh traffic (basically tick all three boxes)
+    - then launch your instance, once done --> view all instances
+    - then click on our instance ID --> click on connect to instance (right nect to refresh icon)
+    - select "Connect to EC2 Instance" -->  a command prompt will open
+    - Write the following commands: 
+        sudo apt-get update -y
+        sudo apt-get upgrade
+        curl -fsSL https://get.docker.com -o get-docker.sh
+        sudo sh get-docker.sh
+        sudo usermod -aG docker ubuntu
+        newgrp docker
+        docker
     
+18) Go to github --> Settings --> under "Code, planning, and automation" (in the side panel) --> under " Actions" --> Runners
+    (whenever we commit something, automatically this runner should get triggered and do the deployment process)
+    - create a new self-hosted runner
+    - execute the given lines of code in our EC2 command prompt window
+    - when asked for names by the cmd --> press Enter for deafault values for all,
+        just for the name for the "runner" write: self-hosted 
+    - at the end it'll say: "Listening for jobs" it means it listening for any push/pull or any such events/triggers.
+    - then go back to github, click on runners again and it'll show our "self-hosted" runner.
+    - clcik on that --> idle state currently.
+
+19) Go to github --> Settings --> under "Security and quality" --> Actions 
+    - Go to "New Repository Secrets"
+    - in our yaml file (.github/workflow/aws.yaml) --> there are 5 secerts that are required --> AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY
+    (These will be found in our .csv that we had downloaded)
+    - Extract from there and enter their values and save them.
+    
+    (other are AWS_REGION, ECS_SERVICE, ECS_CLUSTER)
+    (basically, secrests are those which are written after either secrets. or env. )
+    - AWS_REGION: 
+        - it is "ap-southeast-2"
+
+    - ECR_LOGIN_URI: 
+        -its the URI that we kept handy from earlier.
+
+    - ECR_REPOSITORY_NAME:
+        - its the name beside the URI that we had copied.
+        (not the ENTIRE URI, till the last name part, dont include the name, it'll be included by the ECR_REPOSITORY_NAME)
+
+20) Commit the changes and then go to Actions --> Workflows and check the pipeline.
+21) Go to EC2 instances --> select our instance --> Go to Security 
+    - Go to security groups --> edit inbound rules
+    - Custom TCP, 8080, Custom, 0.0.0.0/ --> save rules
+
+AFTER project done --> ECR, EC2, Runner --> stop/delete them
+NOTE!!
+If the runner is offline --> Go to our EC2 inctance command prompt terminal and run the last command again: ".\run.cmd"
+
+-----------------------------------------------------
+==> AZURE DEPLOYMENT: 
+
+Our web app --> Convert it into Docker image (private image)
+This Docker Image --> we need to be stored in a Container Registry
+(in AWS it was ECR, here it is Container Registry(Azure))
+
+Then we'll create our Azure Web app (just like our EC2 Instance)
+And this Container Registry will be pulled and installed over here.
