@@ -1,6 +1,6 @@
 import sys # helps in manipulation of the python runtime environment.
 # sys.exc_info() --> This gives information about the currently handled exception.
-from src.logger import logging
+from networksecurity.logging.logger import logging
 
 def error_message_detail(error,error_detail:sys): #error_detail --> will be present inside of sys --> sys.exc_info()
     _,_,exc_tb=error_detail.exc_info()
@@ -27,7 +27,7 @@ def error_message_detail(error,error_detail:sys): #error_detail --> will be pres
 # whenever error is raised --> we'll call this function.
     
 
-class CustomException(Exception):
+class NetworkSecurityException(Exception):
     def __init__(self,error_message,error_detail:sys):
         super().__init__(error_message) #initialize the parent Exception class.
         self.error_message=error_message_detail(

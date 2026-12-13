@@ -7,7 +7,7 @@ LOG_FILE=f"{datetime.now().strftime('%m_%d_%Y_%H_%M_%S')}.log"
 # Because you don't want every execution of your project to overwrite the previous log.
 # for every log (everytime, time will be different) and new log_file will be created.
 
-logs_path=os.path.join(os.getcwd(),"logs",LOG_FILE)
+logs_path=os.path.join(os.getcwd(),"logs")
 # this created --> C:\Users\Vrushti\MLProject\logs\09_19_2026_16_02_35.log
 # a logs folder is created and new file is created every time inside it.
 

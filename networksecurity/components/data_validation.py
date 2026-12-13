@@ -1,5 +1,5 @@
 '''
-- our data should have the same schema: same no of columsn, same no of features, same distribution.
+- our data should have the same schema: same no of column, same no of features, same distribution.
 - we'll be checking for data drift, we check if the distribution of our data is ame or not.
 - validate no of columns, numerical columns exist or not....
 
@@ -30,6 +30,7 @@ class DataValidation:
             raise NetworkSecurityException(e,sys)
         
     @staticmethod
+    # this loads train.csv or test.csv into a pandas Dataframe.
     def read_data(file_path)->pd.DataFrame:
         try:
             return pd.read_csv(file_path)
@@ -37,26 +38,35 @@ class DataValidation:
             raise NetworkSecurityException(e,sys)
         
     def validate_number_of_columns(self,dataframe:pd.DataFrame)->bool:
+        # returns true or false.
         try:
             number_of_columns=len(self._schema_config)
             logging.info(f"Required number of columns:{number_of_columns}")
+            # len(self._schema_config) --> "According to my schema, how many columns should there be?"
             logging.info(f"Data frame has columns:{len(dataframe.columns)}")
+            # len(dataframe.columns --> "How many columns does the actual CSV have?"
             if len(dataframe.columns)==number_of_columns:
                 return True
             return False
         except Exception as e:
             raise NetworkSecurityException(e,sys)
-        
+
+
+    # "Are the distributions of the data in these two datasets significantly different?"
+    # Your code compares: train dataframe vs test dataframe.
     def detect_dataset_drift(self,base_df,current_df,threshold=0.05)->bool:
         try:
             status=True
             report={}
+
+            # does the following for each and every column
             for column in base_df.columns:
-                d1=base_df[column]
-                d2=current_df[column]
+                d1=base_df[column] # take one column from train
+                d2=current_df[column] # take one column from test
                 is_same_dist=ks_2samp(d1,d2)
                 if threshold<=is_same_dist.pvalue:
-                    is_found=False
+                    is_found=False 
+            # is_found = drift found or not. so false = not found, which is good.
                 else:
                     is_found=True
                     status=False
@@ -67,7 +77,7 @@ class DataValidation:
                     }})
             drift_report_file_path = self.data_validation_config.drift_report_file_path
 
-            #Create directory
+            #Create directory, and write the drift report there.
             dir_path = os.path.dirname(drift_report_file_path)
             os.makedirs(dir_path,exist_ok=True)
             write_yaml_file(file_path=drift_report_file_path,content=report)
@@ -78,6 +88,7 @@ class DataValidation:
     
     def initiate_data_validation(self)->DataValidationArtifact:
         try:
+            # get paths from data_ingestion_artifact object.
             train_file_path=self.data_ingestion_artifact.trained_file_path
             test_file_path=self.data_ingestion_artifact.test_file_path
 
@@ -86,7 +97,6 @@ class DataValidation:
             test_dataframe=DataValidation.read_data(test_file_path)
             
             ## validate number of columns
-
             status=self.validate_number_of_columns(dataframe=train_dataframe)
             if not status:
                 error_message=f"Train dataframe does not contain all columns.\n"
@@ -97,12 +107,13 @@ class DataValidation:
             ## lets check datadrift
             status=self.detect_dataset_drift(base_df=train_dataframe,current_df=test_dataframe)
             dir_path=os.path.dirname(self.data_validation_config.valid_train_file_path)
+            # returns Artifacts/09_25_2026_19_44_41/data_validation/validated, then creates drift_report
             os.makedirs(dir_path,exist_ok=True)
 
             train_dataframe.to_csv(
                 self.data_validation_config.valid_train_file_path, index=False, header=True
-
             )
+            # Artifacts/09_25_2026_19_44_41/data_validation/validated/train.csv
 
             test_dataframe.to_csv(
                 self.data_validation_config.valid_test_file_path, index=False, header=True
@@ -119,4 +130,40 @@ class DataValidation:
             return data_validation_artifact
         except Exception as e:
             raise NetworkSecurityException(e,sys)
-        
+
+'''
+--------------------------------CONCEPTS--------------------------------------------
+After data_ingestion, training pipeline calls:
+
+self.start_data_validation(
+    data_ingestion_artifact=data_ingestion_artifact
+)
+
+And inside:
+
+data_validation = DataValidation(
+    data_ingestion_artifact=data_ingestion_artifact,
+    data_validation_config=data_validation_config
+)
+
+So this is how data_validation.py gets the paths to train.csv and test.csv.
+---------------------------------------
+
+SCHEMA_FILE_PATH :
+So the validation component is saying:
+"I need to know what the expected structure of my dataset is."
+
+The expected schema is supposed to be in: data_schema/schema.yaml
+---------------------------------------
+
+
+
+
+detect_dataset_drift: When the function is called:
+
+status=self.detect_dataset_drift(
+    base_df=train_dataframe,
+    current_df=test_dataframe
+)
+
+'''

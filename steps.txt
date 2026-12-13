@@ -19,3 +19,88 @@
         - utils, 
         - cloud 
     - networksecurity --> __init__.py file
+
+2) Create setup.py and configure the required stuff.
+3) Also update required requirements.txt. Then after setup.py --> pip install -r requirements.txt
+4) Then setup logger.py and exception.py in their respective folders.
+
+5) Then we created MongoDB Atlas, cluster0.
+6) Created files test_mongodb.py and push_data.py --> to check connectivity with MongoDB Atlas (using test_mongodb)
+    - Also, our .csv file gets stored in our Collection in the form of JSON data. WHY JSON DATA??!!?
+    - Then, it is stored in the Collection using push_data (after running that file)
+    - So, ETL pipeline part completed.
+
+7) Now, Data Ingestion starts:
+    - Inside components folder --> data_ingestion.py
+    - entity folder --> config_entity.py: all our configuration details will be here
+    - constant folder --> training pipeline --> in init.py --> define all required constants.
+    WHY IN INIT.PY?? WHY TRAINING PIPELINE??
+    - entity folder --> artifact_entity.py
+    We're gonna need both constant, entity for data_ingestion.
+    So, yeh teeno side by side simultaneously chalenge, progess hoga.
+
+8) Create main.py to test whether data_ingestion is working or not.
+    - So then run python main.py --> check status in artifacts and logs:
+        feature store, ingested --> gets created.
+
+9) Data Validation starts:
+    - Inside components folder --> data_validation.py
+    - again, this will also work simultaneously with constants and entity. 
+    - utils --> main_utils --> utils.py. this all is needed simultaneously with data_validation.
+
+10) write code in main.py for running/executing the data_validation part.
+    Check the updated logs.
+
+11) Then do the same for Data Transformation and Model Training
+    - Create utils/ml_utils/metric/classification_estimator.py
+    - Create utils/ml_utils/model/estimator.py
+    These both work along with Model Training for best Model
+    Check updated logs after Data Transformation and Model Training.
+    Also keep checking the artifacts after each steps.
+
+12) After the model.training is completed (the whole DAGSHUB and everything...)
+    Write command --> mlflow ui. Click link
+    We'll be able to see the logs of the experiment
+    We can see the model metrics, artifacts etc. Check it out.
+    We can select multiple tasks/models and compare them too
+    ----this probably wont work... but we can checkout everyhting using dagshub repo of ours.
+    There we can still do all of these.
+
+13) Pipelinig starts from here:
+    - Inside components folder --> pipeline folder:
+    - Create training_pipeline.py and batch_prediction.py
+
+14) After that, create app.py for homepage, api calling and all...
+    write command --> uvicorn app:app --reload
+
+-------------------------------------------------------------
+DEPLYMENT:
+1) Create a folder "cloud" --> s3_syncer.py
+    - then write the code inside for AWS CLI
+
+2) These commands are specified inside training_pipeline.py for pushing our model in S3 bucket.
+    Its going to push everything from the local artifacts directory (where we are storing everything), 
+    into the AWS bucket URL. This is what syncing does.
+
+3) Go to AWS Management Console --> IAM --> Users
+    - Create new user --> write user name, then for permissions select "Attach policies directly"
+    - We have chosen "Administrative acces" but in real life we'll give only the required necessary acceses only.
+    - Then select the created user --> go to Security Credentials 
+    - Create a new access key --> select CLI --> New key and save the .csv file
+
+4) In VSC Terminal,  write "aws configure"
+    - give the required answers (using our downloaded csv file contents)
+    - for region: ap-southeast-2
+    - then json
+    Then run our code again using: uvicorn app:app --reload
+
+5) Then Go to AWS Management Console --> S3 --> Create bucket
+    - Make sure that the bucket name is THE EXACT SAME as the TRAINING_BUCKET_NAME 
+        that is written inside of "networksecurity\constant\training_pipeline\__init__.py"
+
+6) For our data to be stored in our AWS S3 bucket:
+    - Go to our uvicorn opened page, go to "train" and click "try it out" and "execute"
+    - We can see in our vsc terminal the BIG ASS logs of it all executing
+    -  and then finally a msg saying that artifacts have been stored.
+    - check that all in our S3 bucket on AWS.
+    

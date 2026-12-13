@@ -28,12 +28,13 @@ class DataTransformation:
             raise NetworkSecurityException(e,sys)
         
     @staticmethod
+    # read any csv and convert it into a df
     def read_data(file_path) -> pd.DataFrame:
         try:
             return pd.read_csv(file_path)
         except Exception as e:
             raise NetworkSecurityException(e, sys)
-        
+
     def get_data_transformer_object(cls)->Pipeline:
         """
         It initialises a KNNImputer object with the parameters specified in the training_pipeline.py file
@@ -45,6 +46,7 @@ class DataTransformation:
         Returns:
           A Pipeline object
         """
+
         logging.info(
             "Entered get_data_trnasformer_object method of Trnasformation class"
         )
@@ -54,48 +56,63 @@ class DataTransformation:
                 f"Initialise KNNImputer with {DATA_TRANSFORMATION_IMPUTER_PARAMS}"
             )
            processor:Pipeline=Pipeline([("imputer",imputer)])
+            # Even though you currently have only one transformation step, 
+            # putting it into a Pipeline gives you a standard object that can 
+            # later contain more steps.
+
            return processor
         except Exception as e:
             raise NetworkSecurityException(e,sys)
 
-        
+    # returns DataTransformationArtifact
     def initiate_data_transformation(self)->DataTransformationArtifact:
         logging.info("Entered initiate_data_transformation method of DataTransformation class")
         try:
             logging.info("Starting data transformation")
             train_df=DataTransformation.read_data(self.data_validation_artifact.valid_train_file_path)
+            # reads the validates train.csv and test.csv
             test_df=DataTransformation.read_data(self.data_validation_artifact.valid_test_file_path)
 
             ## training dataframe
             input_feature_train_df=train_df.drop(columns=[TARGET_COLUMN],axis=1)
             target_feature_train_df = train_df[TARGET_COLUMN]
-            target_feature_train_df = target_feature_train_df.replace(-1, 0)
+            target_feature_train_df = target_feature_train_df.replace(-1, 0) # y_train
+            # the result contains 1 and -1 for binary classification, we just converted it into 1 and 0.
 
             #testing dataframe
             input_feature_test_df = test_df.drop(columns=[TARGET_COLUMN], axis=1)
             target_feature_test_df = test_df[TARGET_COLUMN]
-            target_feature_test_df = target_feature_test_df.replace(-1, 0)
+            target_feature_test_df = target_feature_test_df.replace(-1, 0) # y_test
 
             preprocessor=self.get_data_transformer_object()
+            # this starts the pipeline, preprocessor ke inside Pipeline --> KNNImputer.
+            # so wherever preprocessor called now, wo imputation ka kaam karega. instance.
 
             preprocessor_object=preprocessor.fit(input_feature_train_df)
-            transformed_input_train_feature=preprocessor_object.transform(input_feature_train_df)
-            transformed_input_test_feature =preprocessor_object.transform(input_feature_test_df)
+            transformed_input_train_feature=preprocessor_object.transform(input_feature_train_df) # X_train
+            transformed_input_test_feature =preprocessor_object.transform(input_feature_test_df)  # X_test
              
-
             train_arr = np.c_[transformed_input_train_feature, np.array(target_feature_train_df) ]
+            # This essentially concatenates the transformed features with the target column. 
+            # Because our model needs "X_train + y_train" --> so concatenated
             test_arr = np.c_[ transformed_input_test_feature, np.array(target_feature_test_df) ]
+            # same here.
 
-            #save numpy array data
+            #save numpy array data, why? Because your next component is: Model Trainer 
+            # And your model trainer expects NumPy arrays.
             save_numpy_array_data( self.data_transformation_config.transformed_train_file_path, array=train_arr, )
+            # save transformed data in this particular path and numpy array format.
             save_numpy_array_data( self.data_transformation_config.transformed_test_file_path,array=test_arr,)
-            save_object( self.data_transformation_config.transformed_object_file_path, preprocessor_object,)
 
+            # CONCEPT:
+            save_object( self.data_transformation_config.transformed_object_file_path, preprocessor_object,)
+            # this preprocessor_object belongs to that particular training run
+
+            # this preprocessor_object is intended for the final prediction/deployment workflow.
             save_object( "final_model/preprocessor.pkl", preprocessor_object,)
 
 
             #preparing artifacts
-
             data_transformation_artifact=DataTransformationArtifact(
                 transformed_object_file_path=self.data_transformation_config.transformed_object_file_path,
                 transformed_train_file_path=self.data_transformation_config.transformed_train_file_path,
@@ -103,7 +120,15 @@ class DataTransformation:
             )
             return data_transformation_artifact
 
-
-            
         except Exception as e:
             raise NetworkSecurityException(e,sys)
+
+'''
+--------------------------------CONCEPTS------------------------------------------
+imputer:KNNImputer=KNNImputer(
+            missing_values=np.nan,
+            n_neighbors=3,
+            weights="uniform"
+        )
+
+'''

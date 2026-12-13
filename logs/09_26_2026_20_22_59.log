@@ -1,0 +1,6 @@
+[ 2026-09-26 20:23:05,176 ] 1025 httpx - INFO - HTTP Request: GET https://dagshub.com/api/v1/user "HTTP/1.1 200 OK"
+[ 2026-09-26 20:23:05,191 ] 107 dagshub - INFO - Accessing as vrushtip2006
+[ 2026-09-26 20:23:06,245 ] 1025 httpx - INFO - HTTP Request: GET https://dagshub.com/api/v1/repos/vrushtip2006/networksecurity "HTTP/1.1 200 OK"
+[ 2026-09-26 20:23:07,197 ] 1025 httpx - INFO - HTTP Request: GET https://dagshub.com/api/v1/user "HTTP/1.1 200 OK"
+[ 2026-09-26 20:23:07,199 ] 107 dagshub - INFO - Initialized MLflow to track repo "vrushtip2006/networksecurity"
+[ 2026-09-26 20:23:07,201 ] 107 dagshub - INFO - Repository vrushtip2006/networksecurity initialized!
